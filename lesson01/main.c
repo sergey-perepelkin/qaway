@@ -64,6 +64,12 @@ static uint8_t tx_buffer[ETH_BUFFER_SIZE] ETH_DMA;
 #define ETH_DMAOMR_ST  (1U << 13)
 #define ETH_DMAOMR_FTF (1U << 20)
 
+#define ETH_DMATPDR_REG REG(0x40029004U)
+
+#define ETH_TDES0_FS (1U << 28)
+#define ETH_TDES0_LS (1U << 29)
+
+
 static void eth_dma_init(void)
 {
     ETH_DMARDLAR_REG = (uint32_t)&rx_desc;
@@ -86,19 +92,22 @@ static void eth_clock_init(void)
     (void)clock_status;
 }
 
-static void eth_mac_init(void)
+static void eth_dma_reset(void)
 {
-
     ETH_DMABMR_REG |= (1U << 0);
 
-    for (volatile uint32_t i = 0; i < 100000; i++);
-    
+    while (ETH_DMABMR_REG & (1U << 0)) {
+    }
+}
+
+static void eth_mac_init(void)
+{
     /* MAC address: 02:00:00:00:00:01 */
     ETH_MACA0HR_REG = 0x00000100;
     ETH_MACA0LR_REG = 0x00000002;
 
-    /* Full duplex, пока без RE и TE */
-    ETH_MACCR_REG = ETH_MACCR_DM;
+    /* Enable MAC receiver and transmitter */
+    ETH_MACCR_REG = (1U << 2) | (1U << 3);
 }
 
 static void eth_desc_init(void)
@@ -116,6 +125,50 @@ static void eth_desc_init(void)
     tx_desc.next    = (uint32_t)&tx_desc;
 }
 
+static void eth_send_test_frame(void)
+{
+    /* Clear buffer */
+    for (uint32_t i = 0; i < 60; i++) {
+        tx_buffer[i] = 0;
+    }
+
+    /* Destination MAC: broadcast */
+    for (uint32_t i = 0; i < 6; i++) {
+        tx_buffer[i] = 0xFF;
+    }
+
+    /* Source MAC: 02:00:00:00:00:01 */
+    tx_buffer[6]  = 0x02;
+    tx_buffer[7]  = 0x00;
+    tx_buffer[8]  = 0x00;
+    tx_buffer[9]  = 0x00;
+    tx_buffer[10] = 0x00;
+    tx_buffer[11] = 0x01;
+
+    /* EtherType: experimental */
+    tx_buffer[12] = 0x88;
+    tx_buffer[13] = 0xB5;
+
+    /* Payload */
+    const char message[] = "RENODE-DMA-TEST";
+
+    for (uint32_t i = 0; i < sizeof(message) - 1; i++) {
+        tx_buffer[14 + i] = message[i];
+    }
+
+    /* Frame length: 60 bytes */
+    tx_desc.control = 60;
+
+    /* Give descriptor to DMA */
+    tx_desc.status =
+        ETH_DESC_OWN |
+        ETH_TDES0_FS |
+        ETH_TDES0_LS |
+        ETH_TDES0_TCH;
+
+    /* Notify DMA */
+    ETH_DMATPDR_REG = 0;
+}
 
 #define RCC_BASE       0x40023800
 #define GPIOA_BASE     0x40020000
@@ -131,6 +184,8 @@ static void eth_desc_init(void)
 #define USART2_DR      REG(USART2_BASE + 0x04)
 #define USART2_BRR     REG(USART2_BASE + 0x08)
 #define USART2_CR1     REG(USART2_BASE + 0x0C)
+
+
 
 static void uart_init(void)
 {
@@ -179,23 +234,15 @@ int main(void)
     uart_init();
 
     eth_clock_init();
+    eth_dma_reset();
     eth_desc_init();
     eth_dma_init();
-    volatile uint32_t dma_rx_check = ETH_DMARDLAR_REG;
-    volatile uint32_t dma_tx_check = ETH_DMATDLAR_REG;
-
-    uart_puts("DMARDLAR: ");
-    uart_puthex(ETH_DMARDLAR_REG);
-    uart_puts("\r\n");
-
-    uart_puts("DMATDLAR: ");
-    uart_puthex(ETH_DMATDLAR_REG);
-    uart_puts("\r\n");
-
     eth_mac_init();
+    eth_dma_start();
 
+    eth_send_test_frame();
 
-    uart_puts("Ethernet descriptors initialized\r\n");
+    uart_puts("Ethernet test frame submitted\r\n");
 
     while (1) {
         for (volatile uint32_t i = 0; i < 2000000; i++);
