@@ -1,3 +1,4 @@
+
 ENTRY(Reset_Handler)
 
 MEMORY
@@ -31,6 +32,15 @@ SECTIONS
     } > RAM AT > FLASH
 
     _sidata = LOADADDR(.data);
+
+    .eth_dma (NOLOAD) :
+    {
+        . = ALIGN(4);
+        _s_eth_dma = .;
+        *(.eth_dma)
+        . = ALIGN(4);
+        _e_eth_dma = .;
+    } > RAM
 
     .bss :
     {
