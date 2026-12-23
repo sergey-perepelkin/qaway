@@ -1,9 +1,9 @@
 # Lesson 01 — STM32F4 Discovery on Renode
 
-**Status:** In Progress
-**Platform:** STM32F4 Discovery
-**Architecture:** ARM Cortex-M4
-**Emulator:** Renode 1.17.1
+**Status:** In Progress  
+**Platform:** STM32F4 Discovery  
+**Architecture:** ARM Cortex-M4  
+**Emulator:** Renode 1.17.1  
 **Toolchain:** ARM GNU Toolchain (`arm-none-eabi-gcc`)
 
 ## Overview

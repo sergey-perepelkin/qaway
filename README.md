@@ -37,4 +37,51 @@ The lab explores how complex systems can be built, connected, tested, and analyz
 
 C · C++ · Python · Linux · QEMU · Renode · Buildroot · TCP/IP · FreeRTOS · Zephyr
 
-**Status:** Work in Progress
+## Build & Run
+
+**Requirements:** Renode, ARM GNU Toolchain (`arm-none-eabi-gcc`).
+
+### Build
+
+```bash
+cd lesson01
+
+arm-none-eabi-gcc \
+  -mcpu=cortex-m4 -mthumb \
+  -O0 -g -ffreestanding -fno-builtin \
+  -nostdlib -nostartfiles \
+  -T linker.ld \
+  startup.c main.c \
+  -Wl,-Map=firmware.map \
+  -o firmware.elf
+```
+
+### Run
+
+Start Renode:
+
+```bash
+renode
+```
+
+In the Renode monitor:
+
+```text
+include @/path/to/lesson01/lesson01.resc
+sysbus LoadELF @/path/to/lesson01/firmware.elf
+start
+```
+
+Replace `/path/to/lesson01/` with the actual absolute path to the lesson directory.
+
+The platform configuration loads the STM32F4 Discovery model, creates a virtual Ethernet switch, attaches the Ethernet interface, and opens the UART analyzer.
+
+**Firmware:** `firmware.elf`
+
+**Build artifacts:** `firmware.map`
+
+**Lesson documentation:** [Lesson 01](lessons/01-tcp-renode-qemu/README.md)
+
+## Status
+
+Work in Progress
