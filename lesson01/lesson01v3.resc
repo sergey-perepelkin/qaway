@@ -1,0 +1,7 @@
+mach create
+
+machine LoadPlatformDescription @/opt/renode/platforms/boards/stm32f4_discovery-kit.repl
+
+emulation CreateSwitch "lan"
+
+lan AttachTo ethernet
