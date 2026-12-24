@@ -80,8 +80,6 @@ The platform configuration loads the STM32F4 Discovery model, creates a virtual 
 
 **Build artifacts:** `firmware.map`
 
-**Lesson documentation:** [Lesson 01](lessons/01-tcp-renode-qemu/README.md)
-
 ## Status
 
 Work in Progress
