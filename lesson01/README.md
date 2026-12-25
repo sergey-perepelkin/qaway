@@ -97,7 +97,39 @@ ethertype Unknown (0x88b5), length 68:
 
 This confirms the complete transmission path from STM32 firmware through Ethernet DMA, Renode MAC and virtual switch to the Linux TAP interface.
 
-### 5. Linux TAP Integration
+5. Ethernet Frame Reception — Verified
+
+A test Ethernet frame was sent from Linux to STM32 through the Renode virtual Ethernet network.
+
+The RX DMA descriptor was updated:
+
+0x00400300
+
+The received frame was verified directly in the RX buffer at 0x20000020.
+
+Field
+
+Value
+
+Destination MAC
+
+FF:FF:FF:FF:FF:FF
+
+Source MAC
+
+3E:38:FD:69:3A:2A
+
+EtherType
+
+0x88B5
+
+Payload
+
+0xDEADCE11CAFEBEEF
+
+The payload was successfully read from the buffer, confirming that the Ethernet MAC and RX DMA delivered the received data to STM32 memory.
+
+### 6. Linux TAP Integration
 
 The Linux host is connected to the Renode Ethernet switch through the existing `tap0` interface, represented inside Renode as `host.tap`.
 
@@ -125,7 +157,15 @@ ip -br link show tap0
 
 Expected state: `UP ... LOWER_UP`.
 
-### 6. Ethernet Traffic Inspection
+### 7. Ethernet Traffic Inspection
+
+The Linux-to-STM32 RX test is performed using a Python raw socket script.
+
+Run the script while Renode is active:
+
+sudo ./send_rx_test.py
+
+The script sends an Ethernet frame with EtherType 0x88B5 and payload 0xDEADCE11CAFEBEEF through the Linux TAP interface.
 
 Capture Ethernet traffic directly from Linux:
 
