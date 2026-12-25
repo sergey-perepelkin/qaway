@@ -103,7 +103,7 @@ static void eth_dma_reset(void)
 static void eth_mac_init(void)
 {
     /* MAC address: 02:00:00:00:00:01 */
-    ETH_MACA0HR_REG = 0x00000100;
+    ETH_MACA0HR_REG = 0x80000000 | 0x0001;
     ETH_MACA0LR_REG = 0x00000002;
 
     /* Enable MAC receiver and transmitter */

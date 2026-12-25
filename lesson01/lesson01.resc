@@ -1,9 +1,17 @@
+
 mach create
 
 machine LoadPlatformDescription @/opt/renode/platforms/boards/stm32f4_discovery-kit.repl
 
+# Virtual Ethernet switch
 emulation CreateSwitch "lan"
+
+# Connect STM32 Ethernet MAC to the switch
 lan AttachTo ethernet
 
-showAnalyzer sysbus.usart2
+# Connect existing Linux TAP interface
+emulation CreateTap "tap0" "tap"
+connector Connect host.tap lan
 
+# UART analyzer
+showAnalyzer sysbus.usart2

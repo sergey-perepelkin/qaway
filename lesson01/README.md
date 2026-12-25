@@ -21,8 +21,9 @@ The lesson starts with platform initialization and low-level peripheral configur
 - Explore the STM32 memory map and peripheral registers.
 - Investigate Ethernet MAC and DMA initialization.
 - Configure RX and TX descriptor lists.
+- Establish Ethernet communication between the emulated STM32 and a Linux host.
 - Integrate FreeRTOS and LwIP.
-- Establish TCP communication between the emulated STM32 and a Linux host.
+- Implement TCP communication between the emulated STM32 and a Linux host.
 
 ## Current Progress
 
@@ -32,18 +33,22 @@ The lesson starts with platform initialization and low-level peripheral configur
 - STM32F4 Discovery platform loaded.
 - ARM Cortex-M4 firmware successfully built and executed.
 - Basic platform and peripheral register inspection performed.
+- UART analyzer configured for firmware debugging.
 
 ### 2. Ethernet MAC and DMA Investigation
 
-The current implementation explores the Synopsys Ethernet MAC model available in Renode.
+The implementation explores the Synopsys Ethernet MAC model available in Renode.
 
 The firmware contains:
+
 - Ethernet MAC register definitions.
+- Ethernet peripheral clock initialization.
 - DMA software reset initialization.
 - MAC address configuration.
 - RX and TX descriptor structures.
 - DMA descriptor list address configuration.
 - DMA transmit and receive start configuration.
+- Test Ethernet frame generation and transmission.
 
 Current descriptor layout:
 
@@ -51,6 +56,8 @@ Current descriptor layout:
 |---|---:|
 | RX descriptor | `0x20000000` |
 | TX descriptor | `0x20000010` |
+| RX buffer | `0x20000020` |
+| TX buffer | `0x20000620` |
 
 ### 3. TX Descriptor Processing
 
@@ -70,19 +77,77 @@ to:
 
 The OWN bit was cleared by the emulated device, indicating that the TX descriptor was processed and ownership was returned to the CPU.
 
-**Important:** This confirms descriptor processing, but does not yet prove that an Ethernet frame was successfully delivered through the virtual network.
+### 4. Ethernet Frame Transmission — Verified
+
+The STM32 successfully transmitted a test Ethernet frame through the emulated MAC and DMA to the Linux host.
+
+| Field | Value |
+|---|---|
+| Destination MAC | `FF:FF:FF:FF:FF:FF` |
+| Source MAC | `02:00:00:00:00:01` |
+| EtherType | `0x88B5` |
+| Payload | `RENODE-DMA-TEST` |
+
+Successful delivery was verified using `tcpdump` on Linux:
+
+```text
+02:00:00:00:00:01 > ff:ff:ff:ff:ff:ff,
+ethertype Unknown (0x88b5), length 68:
+```
+
+This confirms the complete transmission path from STM32 firmware through Ethernet DMA, Renode MAC and virtual switch to the Linux TAP interface.
+
+### 5. Linux TAP Integration
+
+The Linux host is connected to the Renode Ethernet switch through the existing `tap0` interface, represented inside Renode as `host.tap`.
+
+Renode configuration (`lesson01.resc`):
+
+```text
+mach create
+
+machine LoadPlatformDescription @/opt/renode/platforms/boards/stm32f4_discovery-kit.repl
+
+emulation CreateSwitch "lan"
+lan AttachTo ethernet
+
+emulation CreateTap "tap0" "tap"
+connector Connect host.tap lan
+
+showAnalyzer sysbus.usart2
+```
+
+Verify the interface:
+
+```bash
+ip -br link show tap0
+```
+
+Expected state: `UP ... LOWER_UP`.
+
+### 6. Ethernet Traffic Inspection
+
+Capture Ethernet traffic directly from Linux:
+
+```bash
+tcpdump -i tap0 -nn -e -XX
+```
+
+This provides visibility into Ethernet headers, MAC addresses, EtherType values and packet payloads.
 
 ## Current Limitations
 
 The following functionality has not yet been verified:
 
-- Successful Ethernet frame transmission.
-- Ethernet frame reception.
-- Bidirectional communication through the Renode virtual network.
+- Ethernet frame reception by STM32 through RX DMA.
+- Bidirectional Ethernet communication.
+- ARP resolution.
+- ICMP communication (ping).
 - Ethernet interrupt handling in a complete networking scenario.
 - TCP/IP communication with the Linux host.
+- FreeRTOS and LwIP integration.
 
-FreeRTOS and LwIP integration is also pending.
+The current milestone verifies Ethernet transmission from STM32 to Linux. It does not yet demonstrate a complete networking stack.
 
 ## Planned Work
 
@@ -90,12 +155,16 @@ FreeRTOS and LwIP integration is also pending.
 |---|---|
 | STM32F4 platform setup | Done |
 | Firmware build and execution | Done |
-| Peripheral register investigation | In progress |
-| Ethernet MAC initialization | In progress |
-| DMA descriptor processing | Partially verified |
-| Ethernet TX/RX communication | Planned |
+| Peripheral register investigation | Done |
+| Ethernet MAC initialization | Done |
+| TX DMA descriptor processing | Done |
+| Ethernet TX: STM32 → Linux | Done |
+| Linux TAP integration | Done |
+| Ethernet RX: Linux → STM32 | Next |
+| Bidirectional Ethernet communication | Planned |
+| ARP implementation / LwIP integration | Planned |
+| ICMP communication | Planned |
 | FreeRTOS integration | Planned |
-| LwIP integration | Planned |
 | TCP client/server communication | Planned |
 | Final documentation and test results | Planned |
 
@@ -105,12 +174,20 @@ The target is a working TCP communication path between the emulated STM32F4 Disc
 
 The STM32 firmware will use FreeRTOS for task management and LwIP for TCP/IP networking.
 
-An example application-level message:
+The target application-level protocol will exchange status information for the simulated metro information system.
+
+Example request:
 
 ```text
-speed=65
-door=closed
-alarm=0
+GET_STATUS
+```
+
+Example response:
+
+```text
+SPEED=65
+DOORS=CLOSED
+TEMP=24
 ```
 
 This will serve as the foundation for the larger metro information system simulation.
@@ -120,8 +197,10 @@ This will serve as the foundation for the larger metro information system simula
 ```text
 lesson01/
 ├── README.md
-├── src/
-├── platform/
+├── lesson01.resc
+├── startup.c
+├── main.c
+├── linker.ld
 └── ...
 ```
 
@@ -131,4 +210,8 @@ lesson01/
 
 This lesson is an ongoing engineering exercise, not a finished tutorial.
 
-The implementation and documentation will be updated as new functionality is verified. Emulator-specific limitations and differences from physical STM32 hardware will be documented separately.
+The implementation and documentation will be updated as new functionality is verified.
+
+Emulator-specific limitations and differences from physical STM32 hardware will be documented separately.
+
+Verified milestones will be preserved in Git to maintain reproducible working states throughout the project.
