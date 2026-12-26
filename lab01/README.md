@@ -1,4 +1,4 @@
-# Lesson 01 — STM32F4 Discovery on Renode
+# Lab 01 — STM32F4 Discovery on Renode
 
 **Status:** In Progress  
 **Platform:** STM32F4 Discovery  
@@ -8,11 +8,11 @@
 
 ## Overview
 
-This lesson introduces the STM32F4 Discovery platform in the Renode simulation environment.
+This lab introduces the STM32F4 Discovery platform in the Renode simulation environment.
 
 The goal is to build a foundation for a larger embedded systems project: a simulated metro information and control system with real-time tasks, peripheral interaction, and network communication.
 
-The lesson starts with platform initialization and low-level peripheral configuration, then moves towards Ethernet communication using FreeRTOS and LwIP.
+The lab starts with platform initialization and low-level peripheral configuration, then moves towards Ethernet communication using FreeRTOS and LwIP.
 
 ## Objectives
 
@@ -133,7 +133,7 @@ The payload was successfully read from the buffer, confirming that the Ethernet 
 
 The Linux host is connected to the Renode Ethernet switch through the existing `tap0` interface, represented inside Renode as `host.tap`.
 
-Renode configuration (`lesson01.resc`):
+Renode configuration (`lab01.resc`):
 
 ```text
 mach create
@@ -235,20 +235,20 @@ This will serve as the foundation for the larger metro information system simula
 ## Repository Structure
 
 ```text
-lesson01/
+lab01/
 ├── README.md
-├── lesson01.resc
+├── lab01.resc
 ├── startup.c
 ├── main.c
 ├── linker.ld
 └── ...
 ```
 
-*The directory structure will evolve as the lesson progresses.*
+*The directory structure will evolve as the lab progresses.*
 
 ## Notes
 
-This lesson is an ongoing engineering exercise, not a finished tutorial.
+This lab is an ongoing engineering exercise, not a finished tutorial.
 
 The implementation and documentation will be updated as new functionality is verified.
 

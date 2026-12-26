@@ -7,6 +7,7 @@ extern uint32_t _sbss, _ebss;
 
 void Reset_Handler(void);
 void Default_Handler(void);
+void SysTick_Handler(void);
 
 __attribute__((section(".isr_vector")))
 const uintptr_t vectors[] = {
@@ -22,7 +23,7 @@ const uintptr_t vectors[] = {
     (uintptr_t)Default_Handler,
     0,
     (uintptr_t)Default_Handler,
-    (uintptr_t)Default_Handler
+    (uintptr_t)SysTick_Handler
 };
 
 void Reset_Handler(void)

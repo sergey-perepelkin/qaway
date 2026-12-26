@@ -13,7 +13,7 @@ The lab explores how complex systems can be built, connected, tested, and analyz
 
 ## Roadmap
 
-| # | Lesson | Status |
+| # | Lab | Status |
 |---:|---|---|
 | 01 | TCP Renode ↔ QEMU | In Progress |
 | 02 | WebSocket + CLI | Planned |
@@ -44,7 +44,7 @@ C · C++ · Python · Linux · QEMU · Renode · Buildroot · TCP/IP · FreeRTOS
 ### Build
 
 ```bash
-cd lesson01
+cd lab01
 
 arm-none-eabi-gcc \
   -mcpu=cortex-m4 -mthumb \
@@ -67,12 +67,12 @@ renode
 In the Renode monitor:
 
 ```text
-include @/path/to/lesson01/lesson01.resc
-sysbus LoadELF @/path/to/lesson01/firmware.elf
+include @/path/to/lab01/lab01.resc
+sysbus LoadELF @/path/to/lab01/firmware.elf
 start
 ```
 
-Replace `/path/to/lesson01/` with the actual absolute path to the lesson directory.
+Replace `/path/to/lab01/` with the actual absolute path to the lab directory.
 
 The platform configuration loads the STM32F4 Discovery model, creates a virtual Ethernet switch, attaches the Ethernet interface, and opens the UART analyzer.
 
