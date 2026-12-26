@@ -32,6 +32,12 @@
 #define ETH_DESC_OWN   (1U << 31)
 
 #define ETH_RDES1_RCH  (1U << 14)
+#define ETH_RDES0_ES   (1U << 15)
+#define ETH_RDES0_FS   (1U << 9)
+#define ETH_RDES0_LS   (1U << 8)
+
+#define ETH_RDES0_FL_MASK  0x3FFFU
+
 #define ETH_TDES0_TCH  (1U << 20)
 
 #define ETH_TDES0_FS   (1U << 28)
@@ -50,6 +56,9 @@ typedef struct {
 
 static ETH_DMADesc rx_desc ETH_DMA;
 static ETH_DMADesc tx_desc ETH_DMA;
+
+static volatile uint32_t rx_frame_count = 0;
+static volatile uint32_t rx_last_status = 0;
 
 static uint8_t rx_buffer[ETH_BUFFER_SIZE] ETH_DMA;
 static uint8_t tx_buffer[ETH_BUFFER_SIZE] ETH_DMA;
@@ -180,7 +189,54 @@ err_t ethernetif_test_tx(struct netif *netif)
 
 void ethernetif_input(struct netif *netif)
 {
-    (void)netif;
+    uint32_t status = rx_desc.status;
+
+    /* DMA still owns the descriptor: no packet available */
+    if (!(status & ETH_DESC_OWN)) {
+        rx_last_status = status;
+        rx_frame_count++;
+}
+
+    struct pbuf *p = NULL;
+
+    /* Accept only complete frames without DMA errors */
+    if ((status & (ETH_RDES0_FS | ETH_RDES0_LS)) ==
+                 (ETH_RDES0_FS | ETH_RDES0_LS) &&
+        !(status & ETH_RDES0_ES)) {
+
+        uint32_t frame_len = status & ETH_RDES0_FL_MASK;
+
+        /*
+         * STM32 Ethernet DMA frame length includes
+         * the 4-byte Ethernet CRC.
+         */
+        if (frame_len >= 4U && frame_len <= ETH_BUFFER_SIZE) {
+            frame_len -= 4U;
+
+            p = pbuf_alloc(PBUF_RAW, frame_len, PBUF_POOL);
+
+            if (p != NULL) {
+                if (pbuf_take(p, rx_buffer, frame_len) != ERR_OK) {
+                    pbuf_free(p);
+                    p = NULL;
+                }
+            }
+        }
+    }
+
+    /* Return RX descriptor to DMA */
+    __asm volatile ("dmb" ::: "memory");
+    rx_desc.status = ETH_DESC_OWN;
+
+    /* Resume RX DMA polling */
+    ETH_DMARPDR = 0;
+
+    /* Pass received Ethernet frame to lwIP */
+    if (p != NULL) {
+        if (netif->input(p, netif) != ERR_OK) {
+            pbuf_free(p);
+        }
+    }
 }
 
 err_t ethernetif_init(struct netif *netif)
@@ -204,4 +260,19 @@ err_t ethernetif_init(struct netif *netif)
     netif->linkoutput = ethernetif_linkoutput;
 
     return ERR_OK;
+}
+
+uint32_t ethernetif_rx_status(void)
+{
+    return rx_desc.status;
+}
+
+uint32_t ethernetif_rx_count(void)
+{
+    return rx_frame_count;
+}
+
+uint32_t ethernetif_rx_last_status(void)
+{
+    return rx_last_status;
 }

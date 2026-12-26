@@ -126,8 +126,29 @@ int main(void)
     uart_puthex(ethernetif_tx_status());
     uart_puts("\r\n");
 
+    uart_puts("RX descriptor status: ");
+    uart_puthex(ethernetif_rx_status());
+    uart_puts("\r\n");
+
+   static uint32_t last_rx_count = 0;
+
     while (1) {
-        sys_check_timeouts();
-        ethernetif_input(&stm32_netif);
+    sys_check_timeouts();
+    ethernetif_input(&stm32_netif);
+
+    uint32_t count = ethernetif_rx_count();
+
+    if (count != last_rx_count) {
+        last_rx_count = count;
+
+        uart_puts("RX frame count: ");
+        uart_puthex(count);
+
+        uart_puts(" status: ");
+        uart_puthex(ethernetif_rx_last_status());
+
+        uart_puts("\r\n");
+         uart_puts("\r\n");
     }
+}
 }

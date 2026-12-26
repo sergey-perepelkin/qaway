@@ -12,8 +12,8 @@ src_mac = bytes.fromhex(
     Path(f"/sys/class/net/{IFACE}/address").read_text().strip().replace(":", "")
 )
 
-# Broadcast destination.
-dst_mac = bytes.fromhex("ff ff ff ff ff ff")
+# STM32F407 MAC address.
+dst_mac = bytes.fromhex("02 00 00 00 00 01")
 
 # Build Ethernet frame.
 frame = dst_mac + src_mac + ETHERTYPE.to_bytes(2, "big") + PAYLOAD.to_bytes(8, "big")

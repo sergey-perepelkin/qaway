@@ -12,4 +12,8 @@ err_t ethernetif_test_tx(struct netif *netif);
 void ethernetif_hw_init(void);
 void ethernetif_input(struct netif *netif);
 
+uint32_t ethernetif_rx_status(void);
+uint32_t ethernetif_rx_count(void);
+uint32_t ethernetif_rx_last_status(void);
+
 #endif
