@@ -9,7 +9,11 @@ CFLAGS = $(CPU) \
          -Wall -Wextra \
          -I. \
          -Inetwork/lwip \
-         -I../third_party/lwip/src/include
+         -I../third_party/lwip/src/include \
+         -I../third_party/cmsis-device-f4/Include \
+         -I../third_party/cmsis-core/CMSIS/Core/Include/
+
+CFLAGS += -DSTM32F407xx
 
 LDFLAGS = $(CPU) \
           -T linker.ld \
@@ -50,8 +54,8 @@ LWIP_NETIF = \
 SOURCES = \
     startup.c \
     main.c \
+    timebase.c \
     network/lwip/netif_port.c \
-	network/lwip/timebase.c \
     $(LWIP_CORE) \
     $(LWIP_IPV4) \
     $(LWIP_NETIF)

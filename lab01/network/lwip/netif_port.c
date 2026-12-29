@@ -6,28 +6,9 @@
 #include "lwip/pbuf.h"
 #include "netif/ethernet.h"
 
+#include "stm32f4xx.h"
+
 /* STM32F407 Ethernet registers */
-
-#define ETH_BASE       0x40028000U
-#define REG(addr)      (*(volatile uint32_t *)(addr))
-
-#define ETH_MACCR      REG(ETH_BASE + 0x00)
-#define ETH_MACA0HR    REG(ETH_BASE + 0x40)
-#define ETH_MACA0LR    REG(ETH_BASE + 0x44)
-
-#define ETH_DMABMR     REG(ETH_BASE + 0x1000)
-#define ETH_DMATPDR    REG(ETH_BASE + 0x1004)
-#define ETH_DMARPDR    REG(ETH_BASE + 0x1008)
-#define ETH_DMARDLAR   REG(ETH_BASE + 0x100C)
-#define ETH_DMATDLAR   REG(ETH_BASE + 0x1010)
-#define ETH_DMAOMR     REG(ETH_BASE + 0x1018)
-
-#define RCC_AHB1ENR    REG(0x40023830U)
-
-#define ETH_DMABMR_SR  (1U << 0)
-
-#define ETH_DMAOMR_SR  (1U << 1)
-#define ETH_DMAOMR_ST  (1U << 13)
 
 #define ETH_DESC_OWN   (1U << 31)
 
@@ -72,17 +53,17 @@ static const struct eth_addr mac_address = {
 void ethernetif_hw_init(void)
 {
     /* Enable Ethernet clocks */
-    RCC_AHB1ENR |= (7U << 25);
+    RCC->AHB1ENR |= RCC_AHB1ENR_ETHMACEN_Msk | RCC_AHB1ENR_ETHMACTXEN_Msk | RCC_AHB1ENR_ETHMACRXEN_Msk;
 
     /* Reset DMA */
-    ETH_DMABMR |= ETH_DMABMR_SR;
+    ETH->DMABMR |= ETH_DMABMR_SR;
 
-    while (ETH_DMABMR & ETH_DMABMR_SR) {
+    while (ETH->DMABMR & ETH_DMABMR_SR) {
     }
 
     /* Configure MAC address */
-    ETH_MACA0HR = 0x80000001U;
-    ETH_MACA0LR = 0x00000002U;
+    ETH->MACA0HR = 0x80000001U;
+    ETH->MACA0LR = 0x00000002U;
 
     /* Initialize RX descriptor */
     rx_desc.status  = ETH_DESC_OWN;
@@ -97,14 +78,14 @@ void ethernetif_hw_init(void)
     tx_desc.next    = (uint32_t)&tx_desc;
 
     /* Set descriptor list addresses */
-    ETH_DMARDLAR = (uint32_t)&rx_desc;
-    ETH_DMATDLAR = (uint32_t)&tx_desc;
+    ETH->DMARDLAR = (uint32_t)&rx_desc;
+    ETH->DMATDLAR = (uint32_t)&tx_desc;
 
     /* Enable MAC transmitter and receiver */
-    ETH_MACCR = (1U << 2) | (1U << 3);
+    ETH->MACCR = (1U << 2) | (1U << 3);
 
     /* Start DMA */
-    ETH_DMAOMR |= ETH_DMAOMR_SR | ETH_DMAOMR_ST;
+    ETH->DMAOMR |= ETH_DMAOMR_SR | ETH_DMAOMR_ST;
 }
 
 uint32_t ethernetif_tx_status(void)
@@ -149,7 +130,7 @@ static err_t ethernetif_linkoutput(struct netif *netif,
                      ETH_DESC_OWN;
 
     /* Start DMA transmission */
-    ETH_DMATPDR = 0;
+    ETH->DMATPDR = 0;
 
     return ERR_OK;
 }
@@ -229,7 +210,7 @@ void ethernetif_input(struct netif *netif)
     rx_desc.status = ETH_DESC_OWN;
 
     /* Resume RX DMA polling */
-    ETH_DMARPDR = 0;
+    ETH->DMARPDR = 0;
 
     /* Pass received Ethernet frame to lwIP */
     if (p != NULL) {
